@@ -16,8 +16,8 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 Z90, Z95 = 1.645, 1.96            # theo Hộp 7.3
-Z_BONF_2PHIA = 2.807              # 0,5% hai phía (khoảng tin cậy 99,5%)
-Z_BONF_1PHIA = 2.576              # 0,5% một phía, để kiểm kết luận không đổi
+Z_BONF_2PHIA = 2.638              # 5%/6 chia đôi hai phía, để kiểm kết luận không đổi
+Z_BONF_1PHIA = 2.394              # 5%/6 ≈ 0,83% mỗi phía (khoảng tin cậy ≈ 98,3%), theo sách
 
 
 def ghi_csv(ten, header, rows):
@@ -220,7 +220,7 @@ def bai3():
 
 
 # ---------------------------------------------------------------------------
-# BÀI 4. Kiểm định bội: 10 vùng, dự đoán của Tâm
+# BÀI 4. Kiểm định bội: 6 vùng, dự đoán của Tâm
 # ---------------------------------------------------------------------------
 def bai4():
     rng = np.random.default_rng(20261235)   # seed chọn sao cho một vùng lệch vừa phải
@@ -239,7 +239,12 @@ def bai4():
         rows.append([f"Vung{i + 1:02d}", n_sn[i], k_sn, round(100 * a, 2),
                      n_v[i], k_v, round(100 * b, 2), d, se])
         kq.append((f"Vung{i + 1:02d}", d, se))
-    ghi_csv("bt4_ngung_hoat_dong_10_vung.csv",
+    # 12/2026: sách đổi sang 6 vùng kinh tế-xã hội. Giữ nguyên cách sinh 10 vùng
+    # (cùng seed) rồi lấy 6 vùng 1-5 và 7, đánh số lại, để số liệu cũ không đổi.
+    chon = [0, 1, 2, 3, 4, 6]
+    rows = [[f"Vung{j + 1:02d}"] + rows[i][1:] for j, i in enumerate(chon)]
+    kq = [(f"Vung{j + 1:02d}",) + kq[i][1:] for j, i in enumerate(chon)]
+    ghi_csv("bt4_ngung_hoat_dong_6_vung.csv",
             ["vung", "n_sieu_nho", "ngung_sieu_nho", "ty_le_sieu_nho_pct",
              "n_vua", "ngung_vua", "ty_le_vua_pct", "chenh_lech_diem_pct", "sai_so_chuan"],
             rows)
@@ -251,7 +256,7 @@ def bai4():
         u_b1 = d + Z_BONF_1PHIA * se
         l90 = d - Z90 * se
         print(f"  {v}: d={d:6.2f} SE={se:4.2f} z={d/se:6.2f} | cận trên KTC95 {u95:6.2f} "
-              f"| cận trên KTC99,5 {u_b2:6.2f} | cận trên KTC99 {u_b1:6.2f} | cận dưới KTC90 {l90:6.2f}")
+              f"| cận trên z2,638 {u_b2:6.2f} | cận trên KTC98,3 {u_b1:6.2f} | cận dưới KTC90 {l90:6.2f}")
         if u95 <= 0:
             bac_bo_khong_hc.append(v)
         if u_b2 <= 0:
@@ -261,8 +266,8 @@ def bai4():
         if l90 <= 0:
             ung_ho = False
     print("  Vùng làm bác bỏ khi KHÔNG hiệu chỉnh (cận trên KTC95 <= 0):", bac_bo_khong_hc)
-    print("  Vùng làm bác bỏ khi hiệu chỉnh Bonferroni 0,5% hai phía (KTC99,5):", bac_bo_hc)
-    print("  Kiểm thêm, Bonferroni 0,5% một phía (KTC99):", bac_bo_hc1)
+    print("  Vùng làm bác bỏ khi hiệu chỉnh Bonferroni chặt hơn (z 2,638):", bac_bo_hc)
+    print("  Bonferroni theo sách, 0,83% mỗi phía (KTC ≈ 98,3%):", bac_bo_hc1)
     print("  Mọi vùng có cận dưới KTC90 > 0?", ung_ho)
     assert len(bac_bo_khong_hc) == 1 and not bac_bo_hc and not bac_bo_hc1 and not ung_ho
 
